@@ -223,8 +223,19 @@ function tick() {
     const seconds = Math.ceil(remaining / 1000);
     $('progress').style.transform = 'scaleX(' + Math.min(1, remaining / duelDuration) + ')';
     $('progress').classList.toggle('urgent', seconds <= 15);
-    $('timer').textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
-    $('timer').classList.toggle('urgent', seconds <= 15);
+    const timer = $('timer');
+    const label = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+    if (timer.textContent !== label) {
+        timer.textContent = label;
+        timer.classList.toggle('urgent', seconds <= 15);
+        const pulse = seconds > 0 && seconds < duelDuration / 1000 && (seconds <= 10 || seconds % 10 === 0);
+        if (pulse && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            timer.animate(
+                { transform: ['scale(1)', 'scale(1.12)', 'scale(1)'] },
+                { duration: 340, easing: 'ease-in-out' },
+            );
+        }
+    }
     if (seconds === 0) finish();
     return seconds === 0;
 }

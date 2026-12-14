@@ -191,6 +191,11 @@ nav svg {
 #dash b {
     font-size: 1.1rem;
 }
+#dash #timer {
+    font-size: clamp(1.25rem, 6vw, 1.5rem);
+    font-weight: 750;
+    line-height: 1;
+}
 #score {
     color: var(--mint);
 }
