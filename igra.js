@@ -71,10 +71,18 @@ function select(next) {
     document.activeElement?.blur();
     clearTimeout(finishedTimer);
     game = next;
-    timed = game !== solo;
+    timed = game !== null && game !== solo;
+    $('one').setAttribute('aria-pressed', String(game === solo));
+    $('two').setAttribute('aria-pressed', String(game !== solo));
+    $('setup').hidden = game !== null;
+    $('play').hidden = game === null;
+    if (!game) {
+        $('keyboard').hidden = true;
+        $('result').hidden = true;
+        $('lastResult').hidden = !duel?.done;
+        return;
+    }
     words = sequence(game.seed);
-    $('one').setAttribute('aria-pressed', String(!timed));
-    $('two').setAttribute('aria-pressed', String(timed));
     $('toast').textContent = '';
     save();
     render();
@@ -181,7 +189,7 @@ function updateDraft() {
     save();
 }
 function input(key) {
-    if (modal.open || game.done || tick()) return;
+    if (!game || modal.open || game.done || tick()) return;
     $('toast').textContent = '';
     if (key === 'Backspace') game.draft = game.draft.slice(0, -1);
     else if (key === 'Enter') {
@@ -379,7 +387,7 @@ function showResult() {
             '</details>',
         [
             [rival ? 'Kopiraj rezultat' : 'Izzovi', () => shareCode(raw)],
-            ['Nov dvoboj', () => lobby()],
+            ['Nov dvoboj', showSetup],
         ],
     );
 }
@@ -402,52 +410,36 @@ function timePicker() {
         '</div></fieldset>'
     );
 }
-function lobby(invite) {
-    const info = invite
-        ? '<p>S tekmecem dobita iste besede v istem vrstnem redu. Na voljo imaš <b>' +
-          invite.minutes +
-          ' min</b>.</p>'
-        : '<p>Ugani čim več besed. Nato pošlji izziv prijatelju.</p>' + timePicker();
-    const actions = [
-        [
-            invite ? 'Sprejmi izziv' : 'Začni dvoboj',
-            () => {
-                const minutes =
-                    invite?.minutes ?? Number(document.querySelector('input[name=minutes]:checked').value);
-                if (!invite) storage.set('minutes', minutes);
-                dismiss();
-                duel = fresh(invite?.seed, invite?.a);
-                duel.minutes = minutes;
-                duel.end = Date.now() + minutes * minute;
-                select(duel);
-            },
-        ],
-    ];
-    if (!invite) {
-        actions.push(['Vnesi kodo izziva', enterCode]);
-        if (duel?.done && !timed)
-            actions.push([
-                'Zadnji rezultat',
-                () => {
-                    select(duel);
-                    showResult();
-                },
-            ]);
-    }
-    const showIntro = invite && !storage.get('hideIntro', false);
+function showSetup() {
+    if (modal.open) dismiss();
+    select(null);
+}
+function startDuel(invite) {
+    const minutes = invite?.minutes ?? Number(document.querySelector('input[name=minutes]:checked').value);
+    if (!invite) storage.set('minutes', minutes);
+    if (modal.open) dismiss();
+    duel = fresh(invite?.seed, invite?.a);
+    duel.minutes = minutes;
+    duel.end = Date.now() + minutes * minute;
+    select(duel);
+}
+function showInvite(invite) {
+    const showIntro = !storage.get('hideIntro', false);
     popup(
-        invite ? 'Na vrsti si!' : 'Dvoboj za dva',
-        info +
+        'Na vrsti si!',
+        '<p>S tekmecem dobita iste besede v istem vrstnem redu. Na voljo imaš <b>' +
+            invite.minutes +
+            ' min</b>.</p>' +
             '<p>Poskusov imaš neomejeno. Preskok ti vzame 10 sekund. Ob izenačenju zmaga igralec z manj veljavnimi poskusi.</p>' +
             (showIntro ? instructions() : ''),
-        actions,
+        [['Sprejmi izziv', () => startDuel(invite)]],
     );
     if (showIntro) bindPreference();
 }
 function enterCode() {
     popup('Odpri izziv', '<label>Prilepi kodo ali povezavo<input id="code" autocomplete="off"></label>', [
         ['Odpri', () => openCode($('code').value)],
-        ['Nazaj', () => lobby()],
+        ['Nazaj', showSetup],
     ]);
     $('code').focus();
     $('code').onkeydown = (e) => {
@@ -464,11 +456,11 @@ function openCode(raw) {
             verdict(data.a, data.b),
             comparison(data.a, data.b) + '<p>Rezultat z vidika pošiljatelja izziva.</p>',
             [
-                ['Nov dvoboj', () => lobby()],
+                ['Nov dvoboj', showSetup],
                 ['Zapri', dismiss],
             ],
         );
-    } else lobby(data);
+    } else showInvite(data);
 }
 function readHash() {
     if (!location.hash) return;
@@ -532,14 +524,14 @@ $('skip').onclick = () => {
     $('skip').blur();
 };
 $('one').onclick = () => {
-    if (timed) select(solo);
+    if (game !== solo) select(solo);
     $('one').blur();
 };
-$('two').onclick = () => lobby();
-$('more').onclick = () => (timed ? lobby() : newSolo());
+$('two').onclick = showSetup;
+$('more').onclick = () => (timed ? showSetup() : newSolo());
 $('detail').onclick = showResult;
 document.addEventListener('keydown', (e) => {
-    if (modal.open || e.altKey || e.ctrlKey || e.metaKey || e.isComposing) return;
+    if (!game || modal.open || e.altKey || e.ctrlKey || e.metaKey || e.isComposing) return;
     if (e.key === 'Enter' && e.target.tagName === 'BUTTON') return;
     if (e.key.length === 1 && keys.has(e.key.toLowerCase())) document.activeElement?.blur();
     const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
@@ -548,8 +540,15 @@ document.addEventListener('keydown', (e) => {
         if (!e.repeat || key === 'Backspace') input(key);
     }
 });
+$('durationPicker').innerHTML = timePicker();
+$('start').onclick = () => startDuel();
+$('enterCode').onclick = enterCode;
+$('lastResult').onclick = () => {
+    select(duel);
+    showResult();
+};
 createKeyboard();
-select(duel && !duel.done ? duel : solo);
+select(duel && !duel.done ? duel : null);
 if (location.hash) readHash();
 else if (!timed && !storage.get('hideIntro', false)) showRules();
 window.addEventListener('hashchange', readHash);

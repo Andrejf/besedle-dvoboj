@@ -63,13 +63,24 @@
         <div id="progress" hidden aria-hidden="true"></div>
         <main>
             <nav aria-label="Način igre">
-                <button id="one" aria-pressed="true">
-                    <svg><use href="#solo" /></svg>Samostojno
-                </button>
-                <button id="two" aria-pressed="false">
+                <button id="two" aria-pressed="true">
                     <svg><use href="#duel" /></svg>Dvoboj
                 </button>
+                <button id="one" aria-pressed="false">
+                    <svg><use href="#solo" /></svg>Samostojno
+                </button>
             </nav>
+            <section id="setup" aria-labelledby="setupTitle">
+                <h2 id="setupTitle">Dvoboj za dva</h2>
+                <p>Ugani čim več besed. Nato pošlji izziv prijatelju.</p>
+                <div id="durationPicker"></div>
+                <p>Poskusov imaš neomejeno. Preskok ti vzame 10 sekund. Ob izenačenju zmaga igralec z manj veljavnimi poskusi.</p>
+                <div id="setupActions">
+                    <button class="primary" id="start">Začni dvoboj</button>
+                    <button id="enterCode">Vnesi kodo izziva</button>
+                    <button id="lastResult" hidden>Zadnji rezultat</button>
+                </div>
+            </section>
             <div id="dash" hidden>
                 <span
                     ><svg><use href="#time" /></svg><b id="timer"></b></span

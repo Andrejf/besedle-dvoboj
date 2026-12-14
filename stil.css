@@ -367,11 +367,30 @@ small,
     gap: 12px;
 }
 #result button,
+#setupActions button,
 #actions button {
     padding: 12px 20px;
     border-radius: 14px;
     background-color: #39395f;
 }
+main:has(#setup:not([hidden])) {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+}
+main:has(#setup:not([hidden])) nav {
+    align-self: center;
+}
+#setup {
+    color: #d8d9f6;
+}
+#setup h2 {
+    color: white;
+}
+#setup p {
+    margin: 12px 0;
+}
+#setup,
 dialog {
     outline: none;
     background: linear-gradient(155deg, #282855, #171837);
@@ -381,6 +400,8 @@ dialog {
     padding: 30px;
     border-radius: 26px;
     box-shadow: 0 30px 90px #07072099;
+}
+dialog {
     max-height: 92dvh;
 }
 dialog::backdrop {
@@ -413,6 +434,7 @@ h2 {
     color: var(--mint);
     text-transform: uppercase;
 }
+#setupActions,
 #actions {
     display: grid;
     gap: 10px;
@@ -707,6 +729,7 @@ legend {
     outline-offset: 2px;
 }
 @media (max-height: 680px) {
+    #setup,
     dialog {
         padding: 18px 20px;
         font-size: 0.92rem;

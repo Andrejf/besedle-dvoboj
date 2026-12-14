@@ -38,6 +38,11 @@ async function run(browser) {
     await a.click('#rules');
     assert.ok(await a.isChecked('#hideIntro'));
     await a.click('#dismiss');
+    assert.equal(await a.locator('nav button:first-child').getAttribute('id'), 'two');
+    assert.equal(await a.getAttribute('#two', 'aria-pressed'), 'true');
+    assert.ok(await a.isVisible('#start'));
+    assert.ok(await a.isHidden('#timer'));
+    await a.click('#one');
     await guess(a, 'aaaaa');
     assert.equal(await a.evaluate(() => game.tries), 0);
     for (let i = 0; i < 5; i++) await a.keyboard.press('Backspace');
@@ -61,7 +66,7 @@ async function run(browser) {
     await a.click('#two');
     assert.equal(await a.getAttribute('input:checked', 'value'), '2');
     await a.check('[name=minutes][value="3"]');
-    await click(a, 'Začni dvoboj');
+    await a.click('#start');
     assert.equal(await a.textContent('#timer'), '3:00');
     const first = await a.evaluate(() => target());
     for (let i = 0; i < 7; i++) await guess(a, extra);
@@ -136,7 +141,7 @@ async function run(browser) {
     console.log('Izziv, zaslonska tipkovnica, primerjava in povratni rezultat OK');
     await click(a, 'Nov dvoboj');
     await a.check('[name=minutes][value="1"]');
-    await click(a, 'Začni dvoboj');
+    await a.click('#start');
     const same = await a.evaluate(() => target());
     for (let i = 0; i < 6; i++) await a.click('#skip');
     await click(a, 'Izzovi');
