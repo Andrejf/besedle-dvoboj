@@ -6,17 +6,19 @@ Slovenska besedna igra za enega ali dva igralca. Za igranje zadošča brskalnik.
 
 V samostojni igri ugibaš eno besedo v največ šestih poskusih. Z gumbom »Kopiraj rezultat« lahko deliš barvno mrežo brez besede. Navodila ob zagonu lahko izklopiš ali jih z gumbom z vprašajem znova vklopiš.
 
-V dvoboju izbereš od 1 do 5 minut. Ugibaš, dokler ti ne zmanjka časa. Vsak preskok odšteje deset sekund. Zmaga več rešenih besed, ob izenačenju manj veljavnih ugibov na vseh besedah skupaj. Če sta oba podatka enaka, je izid neodločen.
+V dnevnem dvoboju imajo vsi igralci 2 minuti za iste besede v istem vrstnem redu. Vsak preskok odšteje deset sekund. Zmaga več rešenih besed, ob izenačenju manj veljavnih ugibov na vseh besedah skupaj. Če sta oba podatka enaka, je izid neodločen.
 
-Po igri izberi »Izzovi« in pošlji kopirano povezavo prijatelju. Tekmec pošlje nazaj povezavo iz »Kopiraj rezultat«. Povezava na lokalni strežnik deluje samo na isti napravi. Če imata vsak svojo kopijo igre, lahko tekmec v meniju »Dvoboj« izbere »Vnesi kodo izziva« in prilepi celotno povezavo ali samo del za znakom `#`. Če odpreš `index.html` kot datoteko, se kopira le koda.
+»Deli rezultat« odpre sistemsko deljenje ali kopira sporočilo brez rešitev. Spletna povezava odpre igro za trenutni dan. Naslov lokalnega strežnika deluje le na isti napravi. Pri odpiranju iz datoteke se deli samo besedilo.
 
-## Podatki in združljivost
+## Dnevna igra
 
-Brskalnik v `localStorage` hrani trenutno igro, čas konca dvoboja, nastavitve in statistiko. Čas teče tudi med osvežitvijo strani. Izzivi temeljijo na zaupanju. Koda v fragmentu URL vsebuje oznako BD2, število minut, začetno vrednost generatorja, število rešitev in poskusov prvega igralca. Odgovor doda še število rešitev in poskusov drugega igralca. Polja ločuje vezaj, številke so v osnovi 36. Stari izzivi BD1 trajajo dve minuti.
+Dan se zamenja ob polnoči v časovnem pasu Europe/Ljubljana. Število v obliki LLLLMMDD določi vrstni red rešitev ob začetku dvoboja. Igra, začeta pred polnočjo, obdrži prvotni datum in čas konca. Brskalnik hrani poskus, nastavitve in statistiko v `localStorage`. En uradni dvoboj na dan velja za isti profil brskalnika z omogočenim shranjevanjem. Igra ne potrebuje prijave ali strežnika za rezultate.
 
-V `slovar.js` sta seznama Aa in La iz [Besedle](https://besedle.com/datoteke/main.js?v=2), preverjena 14. 12. 2026. Vsebujeta 1.871 rešitev in 3.966 dovoljenih ugibov. Sprememba vrstnega reda rešitev ali algoritma mešanja zahteva novo različico protokola.
+Rojstnodnevno ozadje se prikaže samo 3. februarja po lokalnem času naprave.
+
+V `slovar.js` sta seznama Aa in La iz [Besedle](https://besedle.com/datoteke/main.js?v=2), preverjena 14. 12. 2026. Vsebujeta 1.871 rešitev in 3.966 dovoljenih ugibov. Za enake dnevne igre morajo vsi igralci uporabljati isti vrstni red slovarja in isti algoritem mešanja.
 
 ## Preverjanje
 
-- `node --test pravila.test.cjs` preveri slovar, barvanje, točkovanje in kode.
+- `node --test pravila.test.cjs` preveri slovar, barvanje, izračun dneva in mešanje besed.
 - Za preizkus v brskalnikih poleg lokalnega strežnika potrebuješ Playwright. Zaženi `npm install --no-save --no-package-lock playwright`, `npx playwright install chromium webkit` in `node brskalnik.cjs`. Preizkus uporablja ločena brskalniška profila in simulirano uro.

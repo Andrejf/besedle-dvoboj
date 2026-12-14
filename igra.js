@@ -22,17 +22,8 @@ const storage = {
         }
     },
 };
-function cleanHash() {
-    if (location.hash) {
-        try {
-            history.replaceState(null, '', location.href.split('#')[0]);
-        } catch {
-            /* Nekateri brskalniki omejijo lokalne datoteke. */
-        }
-    }
-}
 const solo = storage.get('solo', fresh());
-let duel = storage.get('duel', null);
+let duel = storage.get('daily', null);
 let game, words, timed, messageTimer, finishedTimer;
 let sound = storage.get('sound', false),
     audio;
@@ -62,7 +53,7 @@ $('audio').onclick = () => {
 };
 updateSound();
 function save() {
-    storage.set(timed ? 'duel' : 'solo', game);
+    storage.set(timed ? 'daily' : 'solo', game);
 }
 function target() {
     return words[timed ? game.rounds.length : (game.position ?? 0)];
@@ -79,12 +70,12 @@ function select(next) {
     if (!game) {
         $('keyboard').hidden = true;
         $('result').hidden = true;
-        $('lastResult').hidden = !duel?.done;
+        refreshSetup();
         return;
     }
     words = sequence(game.seed);
     $('toast').textContent = '';
-    save();
+    if (!timed) save();
     render();
     tick();
 }
@@ -135,12 +126,10 @@ function render(flip = false) {
     const running = timed && !game.done;
     $('dash').hidden = !running;
     $('progress').hidden = !running;
-    $('stats').disabled = running && !!game.opponent;
-    $('stats').title = $('stats').disabled ? 'Statistika bo na voljo po dvoboju.' : 'Statistika';
     document.querySelector('nav').hidden = running;
     $('keyboard').hidden = game.done;
     $('result').hidden = !game.done;
-    $('more').textContent = timed ? 'Nov dvoboj' : 'Nova beseda';
+    $('more').textContent = timed ? 'Dvoboj' : 'Nova beseda';
     $('score').textContent = game.solved;
     const rows = game.guesses;
     const used = new Map();
@@ -232,7 +221,7 @@ function tick() {
     if (!timed || game.done) return false;
     const remaining = Math.max(0, game.end - Date.now());
     const seconds = Math.ceil(remaining / 1000);
-    $('progress').style.transform = 'scaleX(' + Math.min(1, remaining / (game.minutes * minute)) + ')';
+    $('progress').style.transform = 'scaleX(' + Math.min(1, remaining / duelDuration) + ')';
     $('progress').classList.toggle('urgent', seconds <= 15);
     $('timer').textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
     $('timer').classList.toggle('urgent', seconds <= 15);
@@ -243,11 +232,20 @@ function stats() {
     return storage.get('stats', { count: 0, wins: 0, streak: 0, best: 0, duels: 0, records: {} });
 }
 function finish() {
+    if (timed) {
+        const saved = storage.get('daily', null);
+        if (saved?.done && saved.seed === game.seed) {
+            duel = saved;
+            select(duel);
+            showResult();
+            return;
+        }
+    }
     game.done = true;
     const s = stats();
     if (timed) {
         s.duels++;
-        s.records[game.minutes] = Math.max(s.records[game.minutes] ?? 0, game.solved);
+        s.records[2] = Math.max(s.records[2] ?? 0, game.solved);
     } else {
         s.count++;
         s.wins += game.solved;
@@ -283,12 +281,10 @@ function popup(title, html, actions) {
     modal.focus({ preventScroll: true });
 }
 function dismiss() {
-    cleanHash();
     modal.close();
 }
 modal.addEventListener('close', () => {
     if (!modal.open) {
-        cleanHash();
         document.activeElement?.blur();
     }
 });
@@ -314,17 +310,6 @@ function table(rows) {
         '</table>'
     );
 }
-function comparison(a, b) {
-    return table([
-        ['', 'Rešeno', 'Poskusi'],
-        ['Ti', a.solved, a.tries],
-        ['Tekmec', b.solved, b.tries],
-    ]);
-}
-function verdict(a, b) {
-    const value = outcome(a, b);
-    return value > 0 ? 'Zmaga!' : value < 0 ? 'Tokrat je zmagal tekmec' : 'Neodločeno!';
-}
 async function share(value) {
     const field = $('link');
     field.value = value;
@@ -339,9 +324,24 @@ async function share(value) {
         $('notice').textContent = 'Kopiraj označeno besedilo.';
     }
 }
-function shareCode(raw) {
-    const value = location.protocol === 'file:' ? raw : location.href.split('#')[0] + '#' + raw;
-    return share(value);
+async function shareDaily() {
+    const lines = [
+        'Besedle dvoboj · ' + dayLabel(game.seed),
+        '⏱ 2 min · Rešeno: ' + game.solved + ' · Poskusi: ' + game.tries,
+        game.rounds.map((round) => (round.correct ? '🟩' : '⏭️')).join(''),
+    ].filter(Boolean);
+    const text = lines.join('\n');
+    const url = location.protocol === 'file:' ? null : location.origin + location.pathname;
+    const data = url ? { text, url } : { text };
+    if (navigator.share && (!navigator.canShare || navigator.canShare(data))) {
+        try {
+            await navigator.share(data);
+            return;
+        } catch (error) {
+            if (error.name === 'AbortError') return;
+        }
+    }
+    await share(url ? text + '\n\nIgraj ' + url : text);
 }
 function shareSolo() {
     const symbols = ['⬛', '🟨', '🟩'];
@@ -365,111 +365,62 @@ function showResult() {
         );
         return;
     }
-    const rival = game.opponent;
-    const summary = rival
-        ? comparison(game, rival)
-        : table([
-              ['Rešene besede', game.solved],
-              ['Poskusi', game.tries],
-          ]);
+    const summary = table([
+        ['Rešene besede', game.solved],
+        ['Veljavni poskusi', game.tries],
+        ['Preskoki', game.rounds.length - game.solved],
+    ]);
     const recap = game.rounds.map((r, i) => [words[i].toUpperCase(), r.correct ? '✓' : 'Preskok', r.tries]);
     if (target() && !game.stoppedOnAdvance)
         recap.push([target().toUpperCase(), 'Čas je potekel', game.guesses.length]);
-    const raw = rival ? code(game.seed, game.minutes, rival, game) : code(game.seed, game.minutes, game);
     popup(
-        rival ? verdict(game, rival) : 'Čas je potekel!',
-        summary +
-            (rival
-                ? '<p>Pošlji primerjavo nazaj tekmecu.</p>'
-                : '<p>Izzovi prijatelja. Za iste besede bo imel enako časa (' + game.minutes + ' min).</p>') +
+        'Dnevni dvoboj',
+        '<p>' +
+            dayLabel(game.seed) +
+            ' · 2 min</p>' +
+            summary +
             '<details><summary>Pregled besed</summary>' +
             table(recap) +
             '</details>',
         [
-            [rival ? 'Kopiraj rezultat' : 'Izzovi', () => shareCode(raw)],
-            ['Nov dvoboj', showSetup],
+            ['Deli rezultat', shareDaily],
+            [
+                'Samostojna igra',
+                () => {
+                    dismiss();
+                    select(solo);
+                },
+            ],
         ],
-    );
-}
-function timePicker() {
-    const selected = storage.get('minutes', 2);
-    return (
-        '<fieldset><legend>Čas na igralca</legend><div class="durations">' +
-        [1, 2, 3, 4, 5]
-            .map(
-                (n) =>
-                    '<label><input type="radio" name="minutes" value="' +
-                    n +
-                    '" ' +
-                    (n === selected ? 'checked' : '') +
-                    '><span>' +
-                    n +
-                    ' min</span></label>',
-            )
-            .join('') +
-        '</div></fieldset>'
     );
 }
 function showSetup() {
     if (modal.open) dismiss();
     select(null);
 }
-function startDuel(invite) {
-    const minutes = invite?.minutes ?? Number(document.querySelector('input[name=minutes]:checked').value);
-    if (!invite) storage.set('minutes', minutes);
-    if (modal.open) dismiss();
-    duel = fresh(invite?.seed, invite?.a);
-    duel.minutes = minutes;
-    duel.end = Date.now() + minutes * minute;
-    select(duel);
+function refreshSetup() {
+    if (game) return;
+    const today = dailySeed();
+    const completed = duel?.seed === today && duel.done;
+    if ($('day').textContent === dayLabel(today) && $('start').hidden === completed) return;
+    $('day').textContent = dayLabel(today);
+    $('intro').hidden = completed;
+    $('start').hidden = completed;
+    $('completed').hidden = !completed;
+    $('shareDaily').hidden = !completed;
+    $('lastResult').hidden = !completed;
+    if (completed) $('dailyScore').textContent = 'Rešeno: ' + duel.solved + ' · Poskusi: ' + duel.tries;
 }
-function showInvite(invite) {
-    const showIntro = !storage.get('hideIntro', false);
-    popup(
-        'Na vrsti si!',
-        '<p>S tekmecem dobita iste besede v istem vrstnem redu. Na voljo imaš <b>' +
-            invite.minutes +
-            ' min</b>.</p>' +
-            '<p>Poskusov imaš neomejeno. Preskok ti vzame 10 sekund. Ob izenačenju zmaga igralec z manj veljavnimi poskusi.</p>' +
-            (showIntro ? instructions() : ''),
-        [['Sprejmi izziv', () => startDuel(invite)]],
-    );
-    if (showIntro) bindPreference();
-}
-function enterCode() {
-    popup('Odpri izziv', '<label>Prilepi kodo ali povezavo<input id="code" autocomplete="off"></label>', [
-        ['Odpri', () => openCode($('code').value)],
-        ['Nazaj', showSetup],
-    ]);
-    $('code').focus();
-    $('code').onkeydown = (e) => {
-        if (e.key === 'Enter') openCode($('code').value);
-    };
-}
-function openCode(raw) {
-    const data = decode(raw);
-    if (!data) {
-        if (!$('code')) enterCode();
-        $('notice').textContent = 'Neveljavna koda izziva.';
-    } else if (data.b) {
-        popup(
-            verdict(data.a, data.b),
-            comparison(data.a, data.b) + '<p>Rezultat z vidika pošiljatelja izziva.</p>',
-            [
-                ['Nov dvoboj', showSetup],
-                ['Zapri', dismiss],
-            ],
-        );
-    } else showInvite(data);
-}
-function readHash() {
-    if (!location.hash) return;
-    if (timed && !game.done) {
-        cleanHash();
-        return message('Najprej dokončaj dvoboj.');
+function startDuel() {
+    const today = dailySeed();
+    duel = storage.get('daily', duel);
+    if (!duel || (duel.done && duel.seed !== today)) {
+        duel = fresh(today);
+        duel.end = Date.now() + duelDuration;
+        storage.set('daily', duel);
     }
-    const raw = location.hash;
-    openCode(raw);
+    select(duel);
+    if (duel.done && !modal.open) showResult();
 }
 function instructions() {
     return (
@@ -492,7 +443,8 @@ function showRules() {
         'Kako igrati?',
         instructions() +
             '<p><b>Samostojno</b> imaš šest poskusov za eno besedo.</p>' +
-            '<p><b>V dvoboju</b> ugani čim več besed v izbranem času. Poskusov imaš neomejeno. Preskok ti vzame 10 sekund.</p>' +
+            '<p><b>Dnevni dvoboj</b> traja 2 minuti. Vsi dobimo iste besede. Preskok stane 10 sekund.</p>' +
+            '<p>Zmaga več rešenih besed, ob izenačenju pa manj veljavnih poskusov. Nove besede ob polnoči po slovenskem času.</p>' +
             (timed && !game.done ? '<p>Ura teče tudi med branjem navodil.</p>' : ''),
         [['Razumem', dismiss]],
     );
@@ -540,18 +492,32 @@ document.addEventListener('keydown', (e) => {
         if (!e.repeat || key === 'Backspace') input(key);
     }
 });
-$('durationPicker').innerHTML = timePicker();
-$('start').onclick = () => startDuel();
-$('enterCode').onclick = enterCode;
+$('start').onclick = startDuel;
 $('lastResult').onclick = () => {
     select(duel);
     showResult();
 };
+$('shareDaily').onclick = () => {
+    select(duel);
+    showResult();
+    shareDaily();
+};
 createKeyboard();
 select(duel && !duel.done ? duel : null);
-if (location.hash) readHash();
-else if (!timed && !storage.get('hideIntro', false)) showRules();
-window.addEventListener('hashchange', readHash);
-document.addEventListener('visibilitychange', tick);
+if (!timed && !storage.get('hideIntro', false)) showRules();
+window.addEventListener('storage', (event) => {
+    if (event.key !== 'besedle-dvoboj.daily' || !event.newValue) return;
+    duel = JSON.parse(event.newValue);
+    if (timed && !game.done) {
+        game = duel;
+        render();
+        tick();
+    } else refreshSetup();
+});
+document.addEventListener('visibilitychange', () => {
+    refreshSetup();
+    tick();
+});
 window.addEventListener('pageshow', tick);
+setInterval(refreshSetup, 1000);
 setInterval(tick, 150);

@@ -71,14 +71,20 @@
                 </button>
             </nav>
             <section id="setup" aria-labelledby="setupTitle">
-                <h2 id="setupTitle">Dvoboj za dva</h2>
-                <p>Ugani čim več besed. Nato pošlji izziv prijatelju.</p>
-                <div id="durationPicker"></div>
-                <p>Poskusov imaš neomejeno. Preskok ti vzame 10 sekund. Ob izenačenju zmaga igralec z manj veljavnimi poskusi.</p>
+                <div id="day"></div>
+                <h2 id="setupTitle">Dnevni dvoboj</h2>
+                <div id="intro">
+                    <p>V <b>2 minutah</b> ugani čim več besed. Danes vsi dobimo iste besede v istem vrstnem redu.</p>
+                    <p>En dvoboj na dan, neomejeno ugibov. Preskok ti vzame 10 sekund.</p>
+                </div>
+                <div id="completed" hidden>
+                    <p id="dailyScore"></p>
+                    <p>Nove besede ob polnoči po slovenskem času.</p>
+                </div>
                 <div id="setupActions">
                     <button class="primary" id="start">Začni dvoboj</button>
-                    <button id="enterCode">Vnesi kodo izziva</button>
-                    <button id="lastResult" hidden>Zadnji rezultat</button>
+                    <button class="primary" id="shareDaily" hidden>Deli rezultat</button>
+                    <button id="lastResult" hidden>Pregled igre</button>
                 </div>
             </section>
             <div id="dash" hidden>

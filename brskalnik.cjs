@@ -2,12 +2,17 @@ const { chromium, webkit } = require('playwright');
 const assert = require('node:assert/strict');
 const url = process.argv[2] || 'http://127.0.0.1:4186/';
 const errors = [];
-const time = Date.now();
+const time = Date.parse('2027-02-03T00:15:00Z');
 async function open(browser, mobile = false) {
     const page = await browser.newPage(
         mobile
-            ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }
-            : { viewport: { width: 1366, height: 800 } },
+            ? {
+                  viewport: { width: 390, height: 844 },
+                  timezoneId: 'America/New_York',
+                  isMobile: true,
+                  hasTouch: true,
+              }
+            : { timezoneId: 'Europe/Ljubljana', viewport: { width: 1366, height: 800 } },
     );
     page.setDefaultTimeout(4000);
     page.on('pageerror', (err) => {
@@ -64,40 +69,47 @@ async function run(browser) {
     assert.equal(await a.evaluate(() => stats().count), 2);
     console.log('Samostojna igra, navodila, fizična tipkovnica in deljenje OK');
     await a.click('#two');
-    assert.equal(await a.getAttribute('input:checked', 'value'), '2');
-    await a.check('[name=minutes][value="3"]');
+    assert.equal(await a.textContent('#day'), '3. 2. 2027');
+    assert.ok(await a.evaluate(() => document.body.classList.contains('birthday')));
     await a.click('#start');
-    assert.equal(await a.textContent('#timer'), '3:00');
+    assert.equal(await a.textContent('#timer'), '2:00');
     const first = await a.evaluate(() => target());
     for (let i = 0; i < 7; i++) await guess(a, extra);
     await guess(a, first);
     const second = await a.evaluate(() => target());
     await a.click('#skip');
-    assert.equal(await a.textContent('#timer'), '2:50');
+    assert.equal(await a.textContent('#timer'), '1:50');
     const third = await a.evaluate(() => target());
     await a.keyboard.press('a');
     await a.clock.setFixedTime(time + 30000);
     await a.reload();
-    assert.equal(await a.textContent('#timer'), '2:20');
+    assert.equal(await a.textContent('#timer'), '1:20');
     assert.equal(await a.evaluate(() => game.draft), 'a');
     assert.equal(await a.evaluate(() => target()), third);
-    await a.clock.setFixedTime(time + 170001);
+    await a.clock.setFixedTime(time + 110001);
     await a.waitForSelector('#modal[open]');
-    assert.deepEqual(await a.locator('#actions button').allTextContents(), ['Izzovi', 'Nov dvoboj']);
-    await click(a, 'Izzovi');
-    const link = await a.inputValue('#link');
-    assert.ok(link.startsWith(url + '#BD2-3-'));
-    console.log('Čas, preskok, neomejeno poskusov in osvežitev OK');
+    await a.evaluate(() => Object.defineProperty(navigator, 'share', { value: undefined }));
+    await click(a, 'Deli rezultat');
+    const text = await a.inputValue('#link');
+    assert.ok(text.includes('3. 2. 2027') && text.includes('Rešeno: 1 · Poskusi: 8'));
+    assert.ok(text.endsWith('Igraj ' + url));
+    assert.ok(!text.toLowerCase().includes(first));
+    await a.reload();
+    assert.ok(await a.isHidden('#start'));
+    await a.click('#lastResult');
+    assert.ok((await a.textContent('#body')).includes(first.toUpperCase()));
+    await a.click('#dismiss');
+    await a.click('#two');
+    assert.ok(await a.isHidden('#start'));
+    console.log('En dnevni dvoboj, osvežitev, kopiranje rezultata in pregled OK');
     const b = await open(browser, true);
-    await b.goto(link);
-    await b.reload();
-    assert.ok(await b.isHidden('table'));
-    assert.equal(await b.textContent('#heading'), 'Na vrsti si!');
+    await b.goto(url);
+    await click(b, 'Razumem');
+    assert.ok(await b.evaluate(() => !document.body.classList.contains('birthday')));
     await b.clock.setFixedTime(time + 400000);
-    await click(b, 'Sprejmi izziv');
-    assert.equal(await b.textContent('#timer'), '3:00');
+    await b.tap('#start');
+    assert.equal(await b.textContent('#timer'), '2:00');
     assert.equal(await b.evaluate(() => target()), first);
-    assert.ok(await b.isDisabled('#stats'));
     for (const [width, height] of [
         [320, 568],
         [844, 390],
@@ -120,39 +132,46 @@ async function run(browser) {
     assert.equal(await b.evaluate(() => target()), second);
     await b.tap('#skip');
     assert.equal(await b.evaluate(() => target()), third);
-    await b.clock.setFixedTime(time + 570001);
+    await b.clock.setFixedTime(time + 510001);
     await b.waitForSelector('#modal[open]');
-    assert.equal(await b.textContent('#heading'), 'Zmaga!');
-    await click(b, 'Kopiraj rezultat');
-    const reply = await b.inputValue('#link');
-    await a.goto(reply);
-    await a.getByText('Tokrat je zmagal tekmec').waitFor();
-    assert.deepEqual(await a.locator('td').allTextContents(), [
-        '',
-        'Rešeno',
-        'Poskusi',
-        'Ti',
-        '1',
-        '8',
-        'Tekmec',
-        '1',
-        '1',
-    ]);
-    console.log('Izziv, zaslonska tipkovnica, primerjava in povratni rezultat OK');
-    await click(a, 'Nov dvoboj');
-    await a.check('[name=minutes][value="1"]');
+    await b.evaluate(() => {
+        Object.defineProperty(navigator, 'canShare', { value: () => true });
+        Object.defineProperty(navigator, 'share', {
+            value: async (data) => {
+                window.sent = data;
+            },
+        });
+    });
+    await click(b, 'Deli rezultat');
+    const shared = await b.evaluate(() => window.sent);
+    assert.equal(shared.url, url);
+    assert.ok(shared.text.includes('Rešeno: 1 · Poskusi: 1'));
+    console.log('Enake besede v različnih časovnih pasovih in deljenje brez izziva OK');
+
+    await a.clock.setFixedTime(Date.parse('2027-02-04T20:00:00Z'));
+    await a.waitForSelector('#start');
     await a.click('#start');
-    const same = await a.evaluate(() => target());
-    for (let i = 0; i < 6; i++) await a.click('#skip');
-    await click(a, 'Izzovi');
-    await a.goto(await a.inputValue('#link'));
-    await click(a, 'Sprejmi izziv');
-    assert.equal(await a.textContent('#timer'), '1:00');
-    assert.equal(await a.evaluate(() => target()), same);
-    for (let i = 0; i < 6; i++) await a.click('#skip');
-    assert.equal(await a.textContent('#heading'), 'Neodločeno!');
-    assert.equal(await a.evaluate(() => stats().duels), 3);
-    console.log('Enominutni izziv, iztek s preskoki in neodločen izid OK');
+    assert.notEqual(await a.evaluate(() => target()), first);
+    for (let i = 0; i < 12; i++) await a.click('#skip');
+    assert.equal(await a.evaluate(() => stats().duels), 2);
+
+    const c = await browser.newPage({ timezoneId: 'Europe/Ljubljana' });
+    await c.clock.install({ time: new Date('2027-02-02T22:59:50Z') });
+    await c.goto(url);
+    await click(c, 'Razumem');
+    await c.click('#start');
+    assert.ok(await c.evaluate(() => !document.body.classList.contains('birthday')));
+    await c.clock.fastForward(11000);
+    assert.ok(await c.evaluate(() => document.body.classList.contains('birthday')));
+    assert.equal(await c.evaluate(() => game.seed), 20270202);
+    await c.clock.fastForward(110000);
+    await c.click('#dismiss');
+    await c.click('#two');
+    await c.click('#start');
+    assert.equal(await c.evaluate(() => target()), first);
+    await c.clock.fastForward(86400000);
+    assert.ok(await c.evaluate(() => !document.body.classList.contains('birthday')));
+    console.log('Nov dan, dvoboj čez polnoč in ozadje samo 3. februarja OK');
     assert.deepEqual(errors, []);
 }
 (async () => {

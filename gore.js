@@ -134,3 +134,15 @@ function paint() {
 }
 paint();
 window.addEventListener('resize',paint);
+
+let midnightTimer;
+function updateBirthday() {
+    const now = new Date();
+    document.body.classList.toggle('birthday', now.getMonth() === 1 && now.getDate() === 3);
+    const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    clearTimeout(midnightTimer);
+    midnightTimer = setTimeout(updateBirthday, midnight - now);
+}
+updateBirthday();
+window.addEventListener('pageshow', updateBirthday);
+document.addEventListener('visibilitychange', updateBirthday);
