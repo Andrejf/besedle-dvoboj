@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="sl">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        <meta name="theme-color" content="#111333" />
+        <title>Besedle dvoboj</title>
+        <link rel="icon" href="znak.svg" />
+        <link rel="stylesheet" href="stil.css" />
+    </head>
+    <body>
+        <canvas aria-hidden="true" id="night"></canvas>
+        <svg
+            style="position: absolute; width: 0; height: 0"
+            xmlns="http://www.w3.org/2000/svg"
+            aria-hidden="true"
+        >
+            <defs>
+                <symbol id="solo" viewBox="0 0 24 24">
+                    <circle cx="12" cy="7" r="4" />
+                    <path d="M4.5 21v-2a6 6 0 016-6h3a6 6 0 016 6v2Z" />
+                </symbol>
+                <symbol id="duel" viewBox="0 0 24 24">
+                    <path
+                        d="M3 3l4 1 11 11-3 3L4 7zM14 19l5-5m-2.5 2.5 5 5M14 8l4-4 3-1-1 4-4 4M8 14l-2 2 2 2 3-3M5 14l5 5m-3-2-4.5 4.5"
+                    />
+                </symbol>
+                <symbol id="help" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="9.5" />
+                    <path d="M9 9a3 3 0 1 1 4.8 2.4Q12 12.5 12 14m0 3v.2" />
+                </symbol>
+                <symbol id="chart" viewBox="0 0 24 24">
+                    <path d="M3 20v-9h6v9zm6 0V4h6v16zm6 0v-6h6v6z" />
+                </symbol>
+                <symbol id="sound" viewBox="0 0 24 24">
+                    <path d="M3 9h4l5-5v16l-5-5H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14" />
+                </symbol>
+                <symbol id="silent" viewBox="0 0 24 24">
+                    <path d="M3 9h4l5-5v16l-5-5H3zM16 10l5 5m-5 0 5-5" />
+                </symbol>
+                <symbol id="erase" viewBox="0 0 24 24">
+                    <path d="M9 5H21a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9l-7-7zM12 9l6 6m-6 0 6-6" />
+                </symbol>
+                <symbol id="time" viewBox="0 0 24 24">
+                    <circle cx="12" cy="13" r="8.5" />
+                    <path d="M10 1h4m-2 4V1m6.5 6L21 4M12 13V8" />
+                </symbol>
+                <symbol id="close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></symbol>
+            </defs>
+        </svg>
+        <header>
+            <h1><img class="logo" alt="" src="znak.svg" />Besedle dvoboj</h1>
+            <div class="tools">
+                <button id="audio" aria-label="Vklopi zvok"></button>
+                <button id="stats" title="Statistika" aria-label="Statistika">
+                    <svg><use href="#chart" /></svg>
+                </button>
+                <button id="rules" title="Kako igrati" aria-label="Kako igrati">
+                    <svg><use href="#help" /></svg>
+                </button>
+            </div>
+        </header>
+        <div id="progress" hidden aria-hidden="true"></div>
+        <main>
+            <nav aria-label="Način igre">
+                <button id="one" aria-pressed="true">
+                    <svg><use href="#solo" /></svg>Samostojno
+                </button>
+                <button id="two" aria-pressed="false">
+                    <svg><use href="#duel" /></svg>Dvoboj
+                </button>
+            </nav>
+            <div id="dash" hidden>
+                <span
+                    ><svg><use href="#time" /></svg><b id="timer"></b></span
+                ><span>Rešeno <b id="score"></b></span
+                ><button id="skip">Preskoči <small>−10 s</small></button>
+            </div>
+            <section id="play" aria-label="Igralna mreža">
+                <div id="board"></div>
+                <div id="toast" role="status"></div>
+            </section>
+            <section id="keyboard" aria-label="Slovenska tipkovnica"></section>
+            <div id="result" hidden>
+                <button class="primary" id="more">Nova beseda</button><button id="detail">Rezultat</button>
+            </div>
+        </main>
+        <dialog id="modal" aria-labelledby="heading">
+            <button id="dismiss" aria-label="Zapri">
+                <svg><use href="#close" /></svg>
+            </button>
+            <h2 id="heading"></h2>
+            <div id="body"></div>
+            <div id="actions"></div>
+            <textarea id="link" aria-label="Besedilo za deljenje" readonly hidden></textarea>
+            <div id="notice" role="status"></div>
+        </dialog>
+        <script src="gore.js"></script>
+        <script src="slovar.js"></script>
+        <script src="pravila.js"></script>
+        <script src="igra.js"></script>
+    </body>
+</html>
