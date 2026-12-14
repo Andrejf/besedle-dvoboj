@@ -304,21 +304,25 @@ function table(rows) {
         '</table>'
     );
 }
-async function share(value) {
+async function copyResult() {
     const field = $('link');
-    field.value = value;
-    field.rows = value.split('\n').length;
-    field.hidden = false;
-    field.focus();
-    field.select();
     try {
-        await navigator.clipboard.writeText(value);
+        await navigator.clipboard.writeText(field.value);
         $('notice').textContent = 'Kopirano v odložišče.';
     } catch {
+        field.focus();
+        field.select();
         $('notice').textContent = 'Kopiraj označeno besedilo.';
     }
 }
-async function shareResult() {
+async function shareResult(data) {
+    try {
+        await navigator.share(data);
+    } catch (error) {
+        if (error.name !== 'AbortError') $('notice').textContent = 'Deljenje ni uspelo. Poskusi s kopiranjem.';
+    }
+}
+function showSharing() {
     const lines = [
         training ? 'Besedle dvoboj · Trening' : 'Besedle dvoboj · ' + dayLabel(game.seed),
         '⏱ 2 min · Rešeno: ' + game.solved + ' · Poskusi: ' + game.tries,
@@ -327,15 +331,15 @@ async function shareResult() {
     const text = lines.join('\n');
     const url = location.protocol === 'file:' ? null : location.origin + location.pathname;
     const data = url ? { text, url } : { text };
+    const actions = [['Kopiraj', copyResult]];
     if (navigator.share && (!navigator.canShare || navigator.canShare(data))) {
-        try {
-            await navigator.share(data);
-            return;
-        } catch (error) {
-            if (error.name === 'AbortError') return;
-        }
+        actions.unshift(['Deli', () => shareResult(data)]);
     }
-    await share(url ? text + '\n\nIgraj ' + url : text);
+    popup('Deli rezultat', '', actions);
+    const field = $('link');
+    field.value = url ? text + '\n\nIgraj ' + url : text;
+    field.hidden = false;
+    field.rows = field.value.split('\n').length + 1;
 }
 function showResult() {
     const summary = table([
@@ -356,7 +360,7 @@ function showResult() {
             table(recap) +
             '</details>',
         [
-            ['Deli rezultat', shareResult],
+            ['Deli rezultat', showSharing],
             training ? ['Nov trening', startTraining] : ['Trening', showTraining],
         ],
     );
@@ -483,8 +487,7 @@ $('lastResult').onclick = () => {
 };
 $('shareDaily').onclick = () => {
     select(duel);
-    showResult();
-    shareResult();
+    showSharing();
 };
 createKeyboard();
 if (duel && !duel.done) select(duel);

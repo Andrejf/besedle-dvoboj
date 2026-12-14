@@ -559,7 +559,8 @@ textarea {
     resize: none;
     max-height: 11em;
     overflow: auto;
-    white-space: pre;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
     font-size: 0.94rem;
 }
 
@@ -705,15 +706,7 @@ textarea {
     }
 }
 
-#night {
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
-}
-body.sport::before {
+body::before {
     content: '';
     position: fixed;
     inset: 0;
@@ -723,7 +716,7 @@ body.sport::before {
         var(--landscape) center 65% / cover no-repeat;
 }
 @media (min-aspect-ratio: 1/1) {
-    body.sport::after {
+    body::after {
         content: '';
         position: fixed;
         inset: -45px;
@@ -731,7 +724,7 @@ body.sport::before {
         background: linear-gradient(#13143399, #131433de), var(--landscape) center / cover;
         filter: blur(35px);
     }
-    body.sport::before {
+    body::before {
         left: auto;
         width: min(52vw, 72dvh);
         background:
@@ -741,13 +734,13 @@ body.sport::before {
     }
 }
 @media (max-aspect-ratio: 1/1) {
-    body.sport:has(#setup:not([hidden]))::before {
+    body:has(#setup:not([hidden]))::before {
         height: max(34dvh, 100dvh - 418px);
         background:
             linear-gradient(#10102eca, transparent 30%, transparent 78%, #121332),
             var(--landscape) center 76% / cover no-repeat;
     }
-    body.sport main:has(#setup:not([hidden])) {
+    main:has(#setup:not([hidden])) {
         justify-content: flex-end;
         padding-top: max(0px, 30dvh - var(--head));
         gap: 12px;

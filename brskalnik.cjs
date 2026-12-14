@@ -47,13 +47,6 @@ async function run(browser) {
     assert.equal(await a.getAttribute('#two', 'aria-pressed'), 'true');
     assert.ok(await a.isVisible('#start'));
     assert.ok(await a.isHidden('#timer'));
-    assert.ok(await a.isVisible('#night'));
-    assert.equal(await a.evaluate(() => getComputedStyle(document.body, '::before').backgroundImage), 'none');
-    await a.goto(url + '#sport');
-    await a.waitForSelector('#night', { state: 'hidden' });
-    assert.equal(a.url(), url);
-    await a.reload();
-    assert.ok(await a.isHidden('#night'));
     const backgrounds = await a.evaluate(() =>
         Array.from({ length: 12 }, (_, i) => landscape(new Date(2027, i, 1))),
     );
@@ -99,7 +92,8 @@ async function run(browser) {
     await a.evaluate(() => Object.defineProperty(navigator, 'share', { value: undefined }));
     await click(a, 'Deli rezultat');
     assert.match(await a.inputValue('#link'), /Trening.*\n.*Rešeno: 1 · Poskusi: 8/);
-    await click(a, 'Nov trening');
+    await a.click('#dismiss');
+    await a.click('#more');
     assert.equal(await a.textContent('#timer'), '2:00');
     assert.notEqual(await a.evaluate(() => game.seed), trainingSeed);
     for (let i = 0; i < 12; i++) await a.click('#skip');
@@ -134,12 +128,19 @@ async function run(browser) {
     await a.waitForSelector('#modal[open]');
     await a.evaluate(() => Object.defineProperty(navigator, 'share', { value: undefined }));
     await click(a, 'Deli rezultat');
+    await a.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }));
+    await click(a, 'Kopiraj');
+    assert.equal(await a.textContent('#notice'), 'Kopiraj označeno besedilo.');
     const text = await a.inputValue('#link');
     assert.ok(text.includes('3. 2. 2027') && text.includes('Rešeno: 1 · Poskusi: 8'));
     assert.ok(text.endsWith('Igraj ' + url));
     assert.ok(!text.toLowerCase().includes(first));
     await a.reload();
     assert.ok(await a.isHidden('#start'));
+    await a.click('#shareDaily');
+    assert.equal(await a.inputValue('#link'), text);
+    await a.click('#dismiss');
+    await a.click('#two');
     await a.click('#lastResult');
     assert.ok((await a.textContent('#body')).includes(first.toUpperCase()));
     await a.click('#dismiss');
@@ -155,11 +156,10 @@ async function run(browser) {
     console.log('En dnevni dvoboj, osvežitev, kopiranje in nespremenjen rezultat po treningu OK');
     const b = await open(browser, true);
     await b.goto(url);
-    assert.ok(await b.isVisible('#night'));
     await click(b, 'Razumem');
     assert.ok(
         await b.evaluate(
-            () => !getComputedStyle(document.body, '::before').backgroundImage.includes('rojstni-dan.webp'),
+            () => getComputedStyle(document.body, '::before').backgroundImage.includes('ozadja/02.webp'),
         ),
     );
     await b.clock.setFixedTime(time + 400000);
@@ -191,6 +191,13 @@ async function run(browser) {
     await b.clock.setFixedTime(time + 510001);
     await b.waitForSelector('#modal[open]');
     await b.evaluate(() => {
+        Object.defineProperty(navigator, 'clipboard', {
+            value: {
+                async writeText(value) {
+                    window.copied = value;
+                },
+            },
+        });
         Object.defineProperty(navigator, 'canShare', { value: () => true });
         Object.defineProperty(navigator, 'share', {
             value: async (data) => {
@@ -199,7 +206,15 @@ async function run(browser) {
         });
     });
     await click(b, 'Deli rezultat');
+    assert.equal(await b.evaluate(() => window.copied), undefined);
+    await click(b, 'Kopiraj');
+    assert.equal(await b.evaluate(() => window.sent), undefined);
+    assert.equal(await b.textContent('#notice'), 'Kopirano v odložišče.');
+    const copied = await b.evaluate(() => window.copied);
+    assert.equal(copied, await b.inputValue('#link'));
+    await click(b, 'Deli');
     const shared = await b.evaluate(() => window.sent);
+    assert.equal(copied, shared.text + '\n\nIgraj ' + url);
     assert.equal(shared.url, url);
     assert.ok(shared.text.includes('Rešeno: 1 · Poskusi: 1'));
     console.log('Enake besede v različnih časovnih pasovih in deljenje brez izziva OK');
@@ -213,14 +228,12 @@ async function run(browser) {
 
     const c = await browser.newPage({ timezoneId: 'Europe/Ljubljana' });
     await c.clock.install({ time: new Date('2027-02-02T22:59:50Z') });
-    await c.goto(url + '#sport');
-    assert.equal(c.url(), url);
-    assert.ok(await c.isHidden('#night'));
+    await c.goto(url);
     await click(c, 'Razumem');
     await c.click('#start');
     assert.ok(
         await c.evaluate(
-            () => !getComputedStyle(document.body, '::before').backgroundImage.includes('rojstni-dan.webp'),
+            () => getComputedStyle(document.body, '::before').backgroundImage.includes('ozadja/02.webp'),
         ),
     );
     await c.clock.fastForward(11000);
@@ -238,7 +251,7 @@ async function run(browser) {
     await c.clock.fastForward(86400000);
     assert.ok(
         await c.evaluate(
-            () => !getComputedStyle(document.body, '::before').backgroundImage.includes('rojstni-dan.webp'),
+            () => getComputedStyle(document.body, '::before').backgroundImage.includes('ozadja/02.webp'),
         ),
     );
     console.log('Nov dan, dvoboj čez polnoč in ozadje samo 3. februarja OK');
