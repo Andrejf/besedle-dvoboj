@@ -378,21 +378,10 @@ function showResult() {
             table(recap) +
             '</details>',
         [
-            [rival ? 'Kopiraj rezultat' : 'Kopiraj izziv', () => shareCode(raw)],
-            ...(!rival ? [['Predaj napravo', () => handOver(raw)]] : []),
+            [rival ? 'Kopiraj rezultat' : 'Izzovi', () => shareCode(raw)],
             ['Nov dvoboj', () => lobby()],
         ],
     );
-}
-function handOver(raw) {
-    // Mreža prvega igralca ne sme ostati vidna za pogovornim oknom.
-    select(solo);
-    try {
-        history.replaceState(null, '', '#' + raw);
-    } catch {
-        // Pri odpiranju iz datoteke lahko brskalnik prepreči spremembo naslova.
-    }
-    openCode(raw);
 }
 function timePicker() {
     const selected = storage.get('minutes', 2);
@@ -418,7 +407,7 @@ function lobby(invite) {
         ? '<p>S tekmecem dobita iste besede v istem vrstnem redu. Na voljo imaš <b>' +
           invite.minutes +
           ' min</b>.</p>'
-        : '<p>Ugani čim več besed. Nato pošlji izziv prijatelju ali mu predaj napravo.</p>' + timePicker();
+        : '<p>Ugani čim več besed. Nato pošlji izziv prijatelju.</p>' + timePicker();
     const actions = [
         [
             invite ? 'Sprejmi izziv' : 'Začni dvoboj',

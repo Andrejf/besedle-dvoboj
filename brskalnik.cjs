@@ -78,7 +78,8 @@ async function run(browser) {
     assert.equal(await a.evaluate(() => target()), third);
     await a.clock.setFixedTime(time + 170001);
     await a.waitForSelector('#modal[open]');
-    await click(a, 'Kopiraj izziv');
+    assert.deepEqual(await a.locator('#actions button').allTextContents(), ['Izzovi', 'Nov dvoboj']);
+    await click(a, 'Izzovi');
     const link = await a.inputValue('#link');
     assert.ok(link.startsWith(url + '#BD2-3-'));
     console.log('Čas, preskok, neomejeno poskusov in osvežitev OK');
@@ -138,14 +139,15 @@ async function run(browser) {
     await click(a, 'Začni dvoboj');
     const same = await a.evaluate(() => target());
     for (let i = 0; i < 6; i++) await a.click('#skip');
-    await click(a, 'Predaj napravo');
+    await click(a, 'Izzovi');
+    await a.goto(await a.inputValue('#link'));
     await click(a, 'Sprejmi izziv');
     assert.equal(await a.textContent('#timer'), '1:00');
     assert.equal(await a.evaluate(() => target()), same);
     for (let i = 0; i < 6; i++) await a.click('#skip');
     assert.equal(await a.textContent('#heading'), 'Neodločeno!');
     assert.equal(await a.evaluate(() => stats().duels), 3);
-    console.log('Predaja naprave, iztek s preskoki in neodločen izid OK');
+    console.log('Enominutni izziv, iztek s preskoki in neodločen izid OK');
     assert.deepEqual(errors, []);
 }
 (async () => {

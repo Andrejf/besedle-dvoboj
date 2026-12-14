@@ -8,7 +8,7 @@ V samostojni igri ugibaš eno besedo v največ šestih poskusih. Z gumbom »Kopi
 
 V dvoboju izbereš od 1 do 5 minut. Ugibaš, dokler ti ne zmanjka časa. Vsak preskok odšteje deset sekund. Zmaga več rešenih besed, ob izenačenju manj veljavnih ugibov na vseh besedah skupaj. Če sta oba podatka enaka, je izid neodločen.
 
-Po igri izberi »Predaj napravo« ali »Kopiraj izziv«. Tekmec pošlje nazaj povezavo iz »Kopiraj rezultat«. Povezava na lokalni strežnik deluje samo na isti napravi. Če imata vsak svojo kopijo igre, lahko tekmec v meniju »Dvoboj« izbere »Vnesi kodo izziva« in prilepi celotno povezavo ali samo del za znakom `#`. Če odpreš `index.html` kot datoteko, se kopira le koda.
+Po igri izberi »Izzovi« in pošlji kopirano povezavo prijatelju. Tekmec pošlje nazaj povezavo iz »Kopiraj rezultat«. Povezava na lokalni strežnik deluje samo na isti napravi. Če imata vsak svojo kopijo igre, lahko tekmec v meniju »Dvoboj« izbere »Vnesi kodo izziva« in prilepi celotno povezavo ali samo del za znakom `#`. Če odpreš `index.html` kot datoteko, se kopira le koda.
 
 ## Podatki in združljivost
 
