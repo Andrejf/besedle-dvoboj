@@ -47,6 +47,13 @@ async function run(browser) {
     assert.equal(await a.getAttribute('#two', 'aria-pressed'), 'true');
     assert.ok(await a.isVisible('#start'));
     assert.ok(await a.isHidden('#timer'));
+    assert.ok(await a.isVisible('#night'));
+    assert.equal(await a.evaluate(() => getComputedStyle(document.body, '::before').backgroundImage), 'none');
+    await a.goto(url + '#sport');
+    await a.waitForSelector('#night', { state: 'hidden' });
+    assert.equal(a.url(), url);
+    await a.reload();
+    assert.ok(await a.isHidden('#night'));
     const backgrounds = await a.evaluate(() =>
         Array.from({ length: 12 }, (_, i) => landscape(new Date(2027, i, 1))),
     );
@@ -148,6 +155,7 @@ async function run(browser) {
     console.log('En dnevni dvoboj, osvežitev, kopiranje in nespremenjen rezultat po treningu OK');
     const b = await open(browser, true);
     await b.goto(url);
+    assert.ok(await b.isVisible('#night'));
     await click(b, 'Razumem');
     assert.ok(
         await b.evaluate(
@@ -205,7 +213,9 @@ async function run(browser) {
 
     const c = await browser.newPage({ timezoneId: 'Europe/Ljubljana' });
     await c.clock.install({ time: new Date('2027-02-02T22:59:50Z') });
-    await c.goto(url);
+    await c.goto(url + '#sport');
+    assert.equal(c.url(), url);
+    assert.ok(await c.isHidden('#night'));
     await click(c, 'Razumem');
     await c.click('#start');
     assert.ok(
