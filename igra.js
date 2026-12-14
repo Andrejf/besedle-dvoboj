@@ -22,9 +22,9 @@ const storage = {
         }
     },
 };
-const solo = storage.get('solo', fresh());
+let practice = storage.get('practice', null);
 let duel = storage.get('daily', null);
-let game, words, timed, messageTimer, finishedTimer;
+let game, words, training, messageTimer;
 let sound = storage.get('sound', false),
     audio;
 function updateSound() {
@@ -53,18 +53,17 @@ $('audio').onclick = () => {
 };
 updateSound();
 function save() {
-    storage.set(timed ? 'daily' : 'solo', game);
+    storage.set(training ? 'practice' : 'daily', game);
 }
 function target() {
-    return words[timed ? game.rounds.length : (game.position ?? 0)];
+    return words[game.rounds.length];
 }
-function select(next) {
+function select(next, isTraining = false) {
     document.activeElement?.blur();
-    clearTimeout(finishedTimer);
     game = next;
-    timed = game !== null && game !== solo;
-    $('one').setAttribute('aria-pressed', String(game === solo));
-    $('two').setAttribute('aria-pressed', String(game !== solo));
+    training = isTraining;
+    $('one').setAttribute('aria-pressed', String(training));
+    $('two').setAttribute('aria-pressed', String(!training));
     $('setup').hidden = game !== null;
     $('play').hidden = game === null;
     if (!game) {
@@ -75,7 +74,6 @@ function select(next) {
     }
     words = sequence(game.seed);
     $('toast').textContent = '';
-    if (!timed) save();
     render();
     tick();
 }
@@ -123,13 +121,13 @@ function createKeyboard() {
     });
 }
 function render(flip = false) {
-    const running = timed && !game.done;
+    const running = !game.done;
     $('dash').hidden = !running;
     $('progress').hidden = !running;
     document.querySelector('nav').hidden = running;
     $('keyboard').hidden = game.done;
     $('result').hidden = !game.done;
-    $('more').textContent = timed ? 'Dvoboj' : 'Nova beseda';
+    $('more').textContent = training ? 'Nov trening' : 'Dvoboj';
     $('score').textContent = game.solved;
     const rows = game.guesses;
     const used = new Map();
@@ -188,11 +186,12 @@ function input(key) {
         game.guesses.push(guess);
         game.tries++;
         game.draft = '';
-        const correct = guess === target();
-        if (correct) game.solved++;
-        play(correct ? 880 : 390);
-        if (timed && correct) return advance(true);
-        if (!timed && (correct || game.tries === 6)) return finish();
+        if (guess === target()) {
+            game.solved++;
+            play(880);
+            return advance(true);
+        }
+        play(390);
         save();
         render(true);
         return;
@@ -218,7 +217,7 @@ function advance(correct) {
     message(correct ? '✓ ' + last + '   +1' : '−10 s · ' + last);
 }
 function tick() {
-    if (!timed || game.done) return false;
+    if (!game || game.done) return false;
     const remaining = Math.max(0, game.end - Date.now());
     const seconds = Math.ceil(remaining / 1000);
     $('progress').style.transform = 'scaleX(' + Math.min(1, remaining / duelDuration) + ')';
@@ -240,38 +239,30 @@ function tick() {
     return seconds === 0;
 }
 function stats() {
-    return storage.get('stats', { count: 0, wins: 0, streak: 0, best: 0, duels: 0, records: {} });
+    return { duels: 0, records: {}, trainings: 0, trainingBest: 0, ...storage.get('stats', {}) };
 }
 function finish() {
-    if (timed) {
-        const saved = storage.get('daily', null);
-        if (saved?.done && saved.seed === game.seed) {
-            duel = saved;
-            select(duel);
-            showResult();
-            return;
-        }
+    const saved = storage.get(training ? 'practice' : 'daily', null);
+    if (saved?.done && saved.seed === game.seed) {
+        if (training) practice = saved;
+        else duel = saved;
+        select(saved, training);
+        showResult();
+        return;
     }
     game.done = true;
     const s = stats();
-    if (timed) {
+    if (training) {
+        s.trainings++;
+        s.trainingBest = Math.max(s.trainingBest, game.solved);
+    } else {
         s.duels++;
         s.records[2] = Math.max(s.records[2] ?? 0, game.solved);
-    } else {
-        s.count++;
-        s.wins += game.solved;
-        s.streak = game.solved ? s.streak + 1 : 0;
-        s.best = Math.max(s.best, s.streak);
     }
     storage.set('stats', s);
     save();
     render(true);
-    if (modal.open) modal.close();
-    if (timed) showResult();
-    else
-        finishedTimer = setTimeout(() => {
-            if (!modal.open) showResult();
-        }, 670);
+    showResult();
 }
 function popup(title, html, actions) {
     $('link').hidden = true;
@@ -306,14 +297,6 @@ modal.addEventListener('click', (e) => {
         if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dismiss();
     }
 });
-function newSolo() {
-    dismiss();
-    const next = ((solo.position ?? 0) + 1) % wordPick.length;
-    const seed = solo.seed;
-    Object.assign(solo, next ? fresh(seed) : fresh());
-    solo.position = next;
-    select(solo);
-}
 function table(rows) {
     return (
         '<table>' +
@@ -335,9 +318,9 @@ async function share(value) {
         $('notice').textContent = 'Kopiraj označeno besedilo.';
     }
 }
-async function shareDaily() {
+async function shareResult() {
     const lines = [
-        'Besedle dvoboj · ' + dayLabel(game.seed),
+        training ? 'Besedle dvoboj · Trening' : 'Besedle dvoboj · ' + dayLabel(game.seed),
         '⏱ 2 min · Rešeno: ' + game.solved + ' · Poskusi: ' + game.tries,
         game.rounds.map((round) => (round.correct ? '🟩' : '⏭️')).join(''),
     ].filter(Boolean);
@@ -354,28 +337,7 @@ async function shareDaily() {
     }
     await share(url ? text + '\n\nIgraj ' + url : text);
 }
-function shareSolo() {
-    const symbols = ['⬛', '🟨', '🟩'];
-    const grid = game.guesses.map((guess) =>
-        mark(guess, target())
-            .map((v) => symbols[v])
-            .join(''),
-    );
-    return share(['Besedle dvoboj · ' + (game.solved ? game.tries : 'X') + '/6', ...grid].join('\n'));
-}
 function showResult() {
-    if (!timed) {
-        popup(
-            game.solved ? 'Odlično!' : 'Zmanjkalo je poskusov',
-            '<div class="word">' + target() + '</div><p>Število poskusov: ' + game.tries + ' od 6.</p>',
-            [
-                ['Nova beseda', newSolo],
-                ['Kopiraj rezultat', shareSolo],
-                ['Pokaži mrežo', dismiss],
-            ],
-        );
-        return;
-    }
     const summary = table([
         ['Rešene besede', game.solved],
         ['Veljavni poskusi', game.tries],
@@ -385,25 +347,23 @@ function showResult() {
     if (target() && !game.stoppedOnAdvance)
         recap.push([target().toUpperCase(), 'Čas je potekel', game.guesses.length]);
     popup(
-        'Dnevni dvoboj',
+        training ? 'Trening' : 'Dnevni dvoboj',
         '<p>' +
-            dayLabel(game.seed) +
-            ' · 2 min</p>' +
+            (training ? '' : dayLabel(game.seed) + ' · ') +
+            '2 min</p>' +
             summary +
             '<details><summary>Pregled besed</summary>' +
             table(recap) +
             '</details>',
         [
-            ['Deli rezultat', shareDaily],
-            [
-                'Trening',
-                () => {
-                    dismiss();
-                    select(solo);
-                },
-            ],
+            ['Deli rezultat', shareResult],
+            training ? ['Nov trening', startTraining] : ['Trening', showTraining],
         ],
     );
+}
+function showTraining() {
+    if (modal.open) dismiss();
+    select(null, true);
 }
 function showSetup() {
     if (modal.open) dismiss();
@@ -412,9 +372,21 @@ function showSetup() {
 function refreshSetup() {
     if (game) return;
     const today = dailySeed();
-    const completed = duel?.seed === today && duel.done;
-    if ($('day').textContent === dayLabel(today) && $('start').hidden === completed) return;
+    const completed = !training && duel?.seed === today && duel.done;
+    const label = training ? 'Trening' : 'Dnevni dvoboj';
+    if (
+        $('setupTitle').textContent === label &&
+        $('day').textContent === dayLabel(today) &&
+        $('start').hidden === completed
+    )
+        return;
     $('day').textContent = dayLabel(today);
+    $('day').hidden = training;
+    $('setupTitle').textContent = label;
+    $('modeInfo').textContent = training
+        ? 'Vsak trening prinese nov nabor besed. Treniraš lahko večkrat na dan.'
+        : 'En dvoboj na dan. Vsi dobimo iste besede v istem vrstnem redu.';
+    $('start').textContent = training ? 'Začni trening' : 'Začni dvoboj';
     $('intro').hidden = completed;
     $('start').hidden = completed;
     $('completed').hidden = !completed;
@@ -422,16 +394,22 @@ function refreshSetup() {
     $('lastResult').hidden = !completed;
     if (completed) $('dailyScore').textContent = 'Rešeno: ' + duel.solved + ' · Poskusi: ' + duel.tries;
 }
-function startDuel() {
+function startTraining() {
+    if (modal.open) dismiss();
+    startGame(true);
+}
+function startGame(isTraining) {
     const today = dailySeed();
-    duel = storage.get('daily', duel);
-    if (!duel || (duel.done && duel.seed !== today)) {
-        duel = fresh(today);
-        duel.end = Date.now() + duelDuration;
-        storage.set('daily', duel);
+    const key = isTraining ? 'practice' : 'daily';
+    let next = storage.get(key, isTraining ? practice : duel);
+    if (!next || (next.done && (isTraining || next.seed !== today))) {
+        next = isTraining ? fresh() : fresh(today);
+        next.end = Date.now() + duelDuration;
+        storage.set(key, next);
     }
-    select(duel);
-    if (duel.done && !modal.open) showResult();
+    if (isTraining) practice = next;
+    else duel = next;
+    select(next, isTraining);
 }
 function instructions() {
     return (
@@ -453,10 +431,10 @@ function showRules() {
     popup(
         'Kako igrati?',
         instructions() +
-            '<p>Na <b>treningu</b> imaš šest poskusov za eno besedo.</p>' +
-            '<p><b>Dnevni dvoboj</b> traja 2 minuti. Vsi dobimo iste besede. Preskok stane 10 sekund.</p>' +
+            '<p>V <b>2 minutah</b> ugani čim več besed. Ugibov je neomejeno. Preskok stane 10 sekund.</p>' +
+            '<p><b>Dvoboj</b> igraš enkrat na dan z enakimi besedami kot drugi. <b>Trening</b> lahko ponavljaš z naključnimi besedami.</p>' +
             '<p>Zmaga več rešenih besed, ob izenačenju pa manj veljavnih poskusov. Nove besede ob polnoči po slovenskem času.</p>' +
-            (timed && !game.done ? '<p>Ura teče tudi med branjem navodil.</p>' : ''),
+            (game && !game.done ? '<p>Ura teče tudi med branjem navodil.</p>' : ''),
         [['Razumem', dismiss]],
     );
     bindPreference();
@@ -468,10 +446,8 @@ $('stats').onclick = () => {
         'Statistika',
         '<b>Trening</b>' +
             table([
-                ['Odigrano', s.count],
-                ['Rešeno', s.wins],
-                ['Trenutni niz', s.streak],
-                ['Najdaljši niz', s.best],
+                ['Odigrano', s.trainings],
+                ['Največ rešenih v 2 min', s.trainingBest],
             ]) +
             '<p><b>Dvoboj</b></p>' +
             table([
@@ -483,15 +459,12 @@ $('stats').onclick = () => {
     );
 };
 $('skip').onclick = () => {
-    if (!tick() && timed && !game.done) advance(false);
+    if (game && !game.done && !tick()) advance(false);
     $('skip').blur();
 };
-$('one').onclick = () => {
-    if (game !== solo) select(solo);
-    $('one').blur();
-};
+$('one').onclick = showTraining;
 $('two').onclick = showSetup;
-$('more').onclick = () => (timed ? showSetup() : newSolo());
+$('more').onclick = () => (training ? startTraining() : showSetup());
 $('detail').onclick = showResult;
 document.addEventListener('keydown', (e) => {
     if (!game || modal.open || e.altKey || e.ctrlKey || e.metaKey || e.isComposing) return;
@@ -503,7 +476,7 @@ document.addEventListener('keydown', (e) => {
         if (!e.repeat || key === 'Backspace') input(key);
     }
 });
-$('start').onclick = startDuel;
+$('start').onclick = () => startGame(training);
 $('lastResult').onclick = () => {
     select(duel);
     showResult();
@@ -511,16 +484,21 @@ $('lastResult').onclick = () => {
 $('shareDaily').onclick = () => {
     select(duel);
     showResult();
-    shareDaily();
+    shareResult();
 };
 createKeyboard();
-select(duel && !duel.done ? duel : null);
-if (!timed && !storage.get('hideIntro', false)) showRules();
+if (duel && !duel.done) select(duel);
+else if (practice && !practice.done) select(practice, true);
+else showSetup();
+if (!game && !storage.get('hideIntro', false)) showRules();
 window.addEventListener('storage', (event) => {
-    if (event.key !== 'besedle-dvoboj.daily' || !event.newValue) return;
-    duel = JSON.parse(event.newValue);
-    if (timed && !game.done) {
-        game = duel;
+    if (!event.newValue) return;
+    if (event.key === 'besedle-dvoboj.daily') duel = JSON.parse(event.newValue);
+    else if (event.key === 'besedle-dvoboj.practice') practice = JSON.parse(event.newValue);
+    else return;
+    const current = training ? practice : duel;
+    if (game && !game.done && current?.seed === game.seed) {
+        game = current;
         render();
         tick();
     } else refreshSetup();

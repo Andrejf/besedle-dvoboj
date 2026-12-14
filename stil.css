@@ -33,14 +33,6 @@ body {
     min-height: 100dvh;
     overscroll-behavior: none;
 }
-#night {
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
-}
 [hidden] {
     display: none !important;
 }
@@ -713,39 +705,41 @@ textarea {
     }
 }
 
-.birthday #night {
-    visibility: hidden;
-}
-.birthday::before {
+body::before {
     content: '';
     position: fixed;
     inset: 0;
     z-index: -1;
     background:
-        linear-gradient(#10102e99, transparent 20%, transparent 80%, #10102e88),
-        url('rojstni-dan.webp') center 65% / cover no-repeat;
+        linear-gradient(#10102ec4, #10102e55 22%, #10102e44 78%, #10102eaa),
+        var(--landscape) center 65% / cover no-repeat;
 }
 @media (min-aspect-ratio: 1/1) {
-    .birthday {
-        background: radial-gradient(ellipse at 70% 22%, #835a88, #34315c 45%, #121332 85%);
+    body::after {
+        content: '';
+        position: fixed;
+        inset: -45px;
+        z-index: -2;
+        background: linear-gradient(#13143399, #131433de), var(--landscape) center / cover;
+        filter: blur(35px);
     }
-    .birthday::before {
+    body::before {
         left: auto;
-        width: 56.3dvh;
+        width: min(52vw, 72dvh);
         background:
-            linear-gradient(#10102e99, transparent 19%),
-            url('rojstni-dan.webp') center / cover no-repeat;
-        mask-image: linear-gradient(90deg, transparent, black 32%);
+            linear-gradient(#10102ebe, transparent 20%, transparent 85%, #10102e55),
+            var(--landscape) center 68% / cover no-repeat;
+        mask-image: linear-gradient(90deg, transparent, black 35%);
     }
 }
 @media (max-aspect-ratio: 1/1) {
-    .birthday:has(#setup:not([hidden]))::before {
+    body:has(#setup:not([hidden]))::before {
         height: max(34dvh, 100dvh - 418px);
         background:
-            linear-gradient(#10102eaa, transparent 30%, transparent 78%, #121332),
-            url('rojstni-dan.webp') center 76% / cover no-repeat;
+            linear-gradient(#10102eca, transparent 30%, transparent 78%, #121332),
+            var(--landscape) center 76% / cover no-repeat;
     }
-    .birthday main:has(#setup:not([hidden])) {
+    main:has(#setup:not([hidden])) {
         justify-content: flex-end;
         padding-top: max(0px, 30dvh - var(--head));
         gap: 12px;

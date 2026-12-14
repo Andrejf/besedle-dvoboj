@@ -9,7 +9,6 @@
         <link rel="stylesheet" href="stil.css" />
     </head>
     <body>
-        <canvas aria-hidden="true" id="night"></canvas>
         <svg
             style="position: absolute; width: 0; height: 0"
             xmlns="http://www.w3.org/2000/svg"
@@ -74,8 +73,8 @@
                 <div id="day"></div>
                 <h2 id="setupTitle">Dnevni dvoboj</h2>
                 <div id="intro">
-                    <p>V <b>2 minutah</b> ugani čim več besed. Danes vsi dobimo iste besede v istem vrstnem redu.</p>
-                    <p>En dvoboj na dan, neomejeno ugibov. Preskok ti vzame 10 sekund.</p>
+                    <p>V <b>2 minutah</b> ugani čim več besed. Ugibov imaš neomejeno. Preskok ti vzame 10 sekund.</p>
+                    <p id="modeInfo"></p>
                 </div>
                 <div id="completed" hidden>
                     <p id="dailyScore"></p>
@@ -99,7 +98,7 @@
             </section>
             <section id="keyboard" aria-label="Slovenska tipkovnica"></section>
             <div id="result" hidden>
-                <button class="primary" id="more">Nova beseda</button><button id="detail">Rezultat</button>
+                <button class="primary" id="more">Dvoboj</button><button id="detail">Rezultat</button>
             </div>
         </main>
         <dialog id="modal" aria-labelledby="heading">

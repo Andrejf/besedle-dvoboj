@@ -4,7 +4,7 @@ Slovenska besedna igra za enega ali dva igralca. Za igranje zadošča brskalnik.
 
 ## Igranje
 
-Na treningu ugibaš eno besedo v največ šestih poskusih. Z gumbom »Kopiraj rezultat« lahko deliš barvno mrežo brez besede. Navodila ob zagonu lahko izklopiš ali jih z gumbom z vprašajem znova vklopiš.
+Trening ima enaka pravila kot dvoboj. Traja 2 minuti in pri vsaki novi igri naključno premeša besede. Treniraš lahko neomejeno. Rezultati treninga se vodijo ločeno in ne porabijo dnevnega poskusa. Navodila ob zagonu lahko izklopiš ali jih z gumbom z vprašajem znova vklopiš.
 
 V dnevnem dvoboju imajo vsi igralci 2 minuti za iste besede v istem vrstnem redu. Vsak preskok odšteje deset sekund. Zmaga več rešenih besed, ob izenačenju manj veljavnih ugibov na vseh besedah skupaj. Če sta oba podatka enaka, je izid neodločen.
 
@@ -14,7 +14,7 @@ V dnevnem dvoboju imajo vsi igralci 2 minuti za iste besede v istem vrstnem redu
 
 Dan se zamenja ob polnoči v časovnem pasu Europe/Ljubljana. Število v obliki LLLLMMDD določi vrstni red rešitev ob začetku dvoboja. Igra, začeta pred polnočjo, obdrži prvotni datum in čas konca. Brskalnik hrani poskus, nastavitve in statistiko v `localStorage`. En uradni dvoboj na dan velja za isti profil brskalnika z omogočenim shranjevanjem. Igra ne potrebuje prijave ali strežnika za rezultate.
 
-Rojstnodnevno ozadje se prikaže samo 3. februarja po lokalnem času naprave.
+Ozadje se samodejno zamenja glede na mesec po lokalnem času naprave. Samo 3. februarja se namesto februarske slike prikaže rojstnodnevna.
 
 V `slovar.js` sta seznama Aa in La iz [Besedle](https://besedle.com/datoteke/main.js?v=2), preverjena 14. 12. 2026. Vsebujeta 1.871 rešitev in 3.966 dovoljenih ugibov. Za enake dnevne igre morajo vsi igralci uporabljati isti vrstni red slovarja in isti algoritem mešanja.
 

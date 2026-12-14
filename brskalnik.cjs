@@ -47,7 +47,26 @@ async function run(browser) {
     assert.equal(await a.getAttribute('#two', 'aria-pressed'), 'true');
     assert.ok(await a.isVisible('#start'));
     assert.ok(await a.isHidden('#timer'));
+    const backgrounds = await a.evaluate(() =>
+        Array.from({ length: 12 }, (_, i) => landscape(new Date(2027, i, 1))),
+    );
+    assert.equal(new Set(backgrounds).size, 12);
+    await a.evaluate(
+        (files) =>
+            Promise.all(
+                files.map((src) => {
+                    const image = new Image();
+                    image.src = src;
+                    return image.decode();
+                }),
+            ),
+        backgrounds,
+    );
     await a.click('#one');
+    assert.equal(await a.textContent('#start'), 'Začni trening');
+    await a.click('#start');
+    assert.equal(await a.textContent('#timer'), '2:00');
+    const trainingSeed = await a.evaluate(() => game.seed);
     await guess(a, 'aaaaa');
     assert.equal(await a.evaluate(() => game.tries), 0);
     for (let i = 0; i < 5; i++) await a.keyboard.press('Backspace');
@@ -58,19 +77,37 @@ async function run(browser) {
     const extra = await a.evaluate(() => [...wordList].find((w) => !wordPick.includes(w)));
     await guess(a, extra);
     assert.equal(await a.locator('.key.hit,.key.wrong,.key.near').count(), new Set(extra).size);
-    await guess(a, await a.evaluate(() => target()));
-    await click(a, 'Kopiraj rezultat');
-    assert.match(await a.inputValue('#link'), /2\/6.*\n.*\n🟩{5}/u);
-    await click(a, 'Nova beseda');
     for (let i = 0; i < 6; i++) await guess(a, extra);
+    await guess(a, await a.evaluate(() => target()));
+    assert.equal(await a.textContent('#score'), '1');
+    await a.click('#skip');
+    assert.equal(await a.textContent('#timer'), '1:50');
+    await a.clock.setFixedTime(time + 30000);
+    await a.reload();
+    assert.equal(await a.textContent('#timer'), '1:20');
+    assert.equal(await a.evaluate(() => game.seed), trainingSeed);
+    await a.clock.setFixedTime(time + 110001);
     await a.waitForSelector('#modal[open]');
-    assert.equal(await a.textContent('#heading'), 'Zmanjkalo je poskusov');
-    await click(a, 'Nova beseda');
-    assert.equal(await a.evaluate(() => stats().count), 2);
-    console.log('Trening, navodila, fizična tipkovnica in deljenje OK');
+    assert.equal(await a.textContent('#heading'), 'Trening');
+    await a.evaluate(() => Object.defineProperty(navigator, 'share', { value: undefined }));
+    await click(a, 'Deli rezultat');
+    assert.match(await a.inputValue('#link'), /Trening.*\n.*Rešeno: 1 · Poskusi: 8/);
+    await click(a, 'Nov trening');
+    assert.equal(await a.textContent('#timer'), '2:00');
+    assert.notEqual(await a.evaluate(() => game.seed), trainingSeed);
+    for (let i = 0; i < 12; i++) await a.click('#skip');
+    assert.equal(await a.evaluate(() => stats().trainings), 2);
+    assert.equal(await a.evaluate(() => stats().duels), 0);
+    await a.click('#dismiss');
+    await a.clock.setFixedTime(time);
+    console.log('Trening, ura, preskoki, neomejeno ugibov in ločena statistika OK');
     await a.click('#two');
     assert.equal(await a.textContent('#day'), '3. 2. 2027');
-    assert.ok(await a.evaluate(() => document.body.classList.contains('birthday')));
+    assert.ok(
+        await a.evaluate(() =>
+            getComputedStyle(document.body, '::before').backgroundImage.includes('rojstni-dan.webp'),
+        ),
+    );
     await a.click('#start');
     assert.equal(await a.textContent('#timer'), '2:00');
     const first = await a.evaluate(() => target());
@@ -101,11 +138,22 @@ async function run(browser) {
     await a.click('#dismiss');
     await a.click('#two');
     assert.ok(await a.isHidden('#start'));
-    console.log('En dnevni dvoboj, osvežitev, kopiranje rezultata in pregled OK');
+    await a.click('#one');
+    await a.click('#start');
+    for (let i = 0; i < 12; i++) await a.click('#skip');
+    await a.click('#dismiss');
+    await a.click('#two');
+    assert.ok(await a.isHidden('#start'));
+    assert.equal(await a.textContent('#dailyScore'), 'Rešeno: 1 · Poskusi: 8');
+    console.log('En dnevni dvoboj, osvežitev, kopiranje in nespremenjen rezultat po treningu OK');
     const b = await open(browser, true);
     await b.goto(url);
     await click(b, 'Razumem');
-    assert.ok(await b.evaluate(() => !document.body.classList.contains('birthday')));
+    assert.ok(
+        await b.evaluate(
+            () => !getComputedStyle(document.body, '::before').backgroundImage.includes('rojstni-dan.webp'),
+        ),
+    );
     await b.clock.setFixedTime(time + 400000);
     await b.tap('#start');
     assert.equal(await b.textContent('#timer'), '2:00');
@@ -160,9 +208,17 @@ async function run(browser) {
     await c.goto(url);
     await click(c, 'Razumem');
     await c.click('#start');
-    assert.ok(await c.evaluate(() => !document.body.classList.contains('birthday')));
+    assert.ok(
+        await c.evaluate(
+            () => !getComputedStyle(document.body, '::before').backgroundImage.includes('rojstni-dan.webp'),
+        ),
+    );
     await c.clock.fastForward(11000);
-    assert.ok(await c.evaluate(() => document.body.classList.contains('birthday')));
+    assert.ok(
+        await c.evaluate(() =>
+            getComputedStyle(document.body, '::before').backgroundImage.includes('rojstni-dan.webp'),
+        ),
+    );
     assert.equal(await c.evaluate(() => game.seed), 20270202);
     await c.clock.fastForward(110000);
     await c.click('#dismiss');
@@ -170,7 +226,11 @@ async function run(browser) {
     await c.click('#start');
     assert.equal(await c.evaluate(() => target()), first);
     await c.clock.fastForward(86400000);
-    assert.ok(await c.evaluate(() => !document.body.classList.contains('birthday')));
+    assert.ok(
+        await c.evaluate(
+            () => !getComputedStyle(document.body, '::before').backgroundImage.includes('rojstni-dan.webp'),
+        ),
+    );
     console.log('Nov dan, dvoboj čez polnoč in ozadje samo 3. februarja OK');
     assert.deepEqual(errors, []);
 }
