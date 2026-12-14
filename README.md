@@ -4,7 +4,7 @@ Slovenska besedna igra za enega ali dva igralca. Za igranje zadošča brskalnik.
 
 ## Igranje
 
-V samostojni igri ugibaš eno besedo v največ šestih poskusih. Z gumbom »Kopiraj rezultat« lahko deliš barvno mrežo brez besede. Navodila ob zagonu lahko izklopiš ali jih z gumbom z vprašajem znova vklopiš.
+Na treningu ugibaš eno besedo v največ šestih poskusih. Z gumbom »Kopiraj rezultat« lahko deliš barvno mrežo brez besede. Navodila ob zagonu lahko izklopiš ali jih z gumbom z vprašajem znova vklopiš.
 
 V dnevnem dvoboju imajo vsi igralci 2 minuti za iste besede v istem vrstnem redu. Vsak preskok odšteje deset sekund. Zmaga več rešenih besed, ob izenačenju manj veljavnih ugibov na vseh besedah skupaj. Če sta oba podatka enaka, je izid neodločen.
 

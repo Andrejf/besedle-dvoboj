@@ -67,7 +67,7 @@ async function run(browser) {
     assert.equal(await a.textContent('#heading'), 'Zmanjkalo je poskusov');
     await click(a, 'Nova beseda');
     assert.equal(await a.evaluate(() => stats().count), 2);
-    console.log('Samostojna igra, navodila, fizična tipkovnica in deljenje OK');
+    console.log('Trening, navodila, fizična tipkovnica in deljenje OK');
     await a.click('#two');
     assert.equal(await a.textContent('#day'), '3. 2. 2027');
     assert.ok(await a.evaluate(() => document.body.classList.contains('birthday')));

@@ -396,7 +396,7 @@ function showResult() {
         [
             ['Deli rezultat', shareDaily],
             [
-                'Samostojna igra',
+                'Trening',
                 () => {
                     dismiss();
                     select(solo);
@@ -453,7 +453,7 @@ function showRules() {
     popup(
         'Kako igrati?',
         instructions() +
-            '<p><b>Samostojno</b> imaš šest poskusov za eno besedo.</p>' +
+            '<p>Na <b>treningu</b> imaš šest poskusov za eno besedo.</p>' +
             '<p><b>Dnevni dvoboj</b> traja 2 minuti. Vsi dobimo iste besede. Preskok stane 10 sekund.</p>' +
             '<p>Zmaga več rešenih besed, ob izenačenju pa manj veljavnih poskusov. Nove besede ob polnoči po slovenskem času.</p>' +
             (timed && !game.done ? '<p>Ura teče tudi med branjem navodil.</p>' : ''),
@@ -466,7 +466,7 @@ $('stats').onclick = () => {
     const s = stats();
     popup(
         'Statistika',
-        '<b>Samostojno</b>' +
+        '<b>Trening</b>' +
             table([
                 ['Odigrano', s.count],
                 ['Rešeno', s.wins],
